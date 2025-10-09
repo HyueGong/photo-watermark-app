@@ -8,7 +8,8 @@ Python 桌面应用，用于给图片添加水印（基于 PyQt5）。当前版�
 photo-watermark-app/
 ├── main.py                 # 程序入口
 ├── core/                   # 核心逻辑
-│   └── watermark.py        # 文本水印渲染与导出
+│   ├── watermark.py        # 文本水印渲染与导出
+│   └── templates.py        # 模板的保存/加载/删除/重命名、最近会话
 ├── ui/                     # UI 组件
 │   ├── preview.py          # 预览组件（拖拽定位）
 │   └── watermark_controls.py # 控制面板（文本、样式、导出）
@@ -19,7 +20,7 @@ photo-watermark-app/
 │   ├── 4.bmp
 │   └── 5.tiff
 ├── utils/                  # 工具函数（预留）
-├── templates/              # 水印模板（预留）
+├── templates/              # 水印模板
 ├── README.md               # 项目说明
 ├── environment.yml         # Conda 环境定义
 └── .gitignore
@@ -38,9 +39,19 @@ photo-watermark-app/
   - 命名规则：原名/自定义前缀/自定义后缀
   - 可选 JPEG 质量（0–100）、可选缩放百分比
 
+## 模板管理
+- 保存模板：菜单 `Templates -> 保存当前为模板…`，可将当前所有设置保存为模板。
+  - 包括：水印文本、字体/字号/粗体/斜体、颜色、透明度、阴影、位置（归一化坐标）、导出选项（格式、命名、前缀/后缀、JPEG质量、缩放%、输出目录）。
+- 加载/删除/重命名模板：`Templates -> 加载模板…`、`删除模板…`、`重命名模板…`。
+- 自动加载：程序启动时自动加载上次关闭时保存的设置；关闭时会保存当前设置到 `templates/_last_session.json`。
+- 模板文件存储于 `templates/` 目录，单个模板为一个 JSON 文件，便于备份与分享。
+
+### 默认模板
+- 已内置 `templates/default.json`，内容：文本 `@watermark`、正红色、默认字体、字号 48、居中、开启阴影、透明度 100%，并包含默认导出选项。
+- 若无上次会话文件，程序启动时将尝试自动加载该默认模板（或名为 `默认` 的模板）。
+
 ## 待办
 - 文本描边效果
 - 图片水印（PNG 透明、缩放、透明度）
 - 旋转角度调节（文本/图片）
-- 模板管理（保存/加载/删除/重命名），启动加载默认/上次设置
 - 打包发布（macOS/Windows 可执行文件），GitHub Release

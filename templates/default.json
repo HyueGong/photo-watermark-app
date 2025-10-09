@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "name": "default",
+  "watermark": {
+    "text": "@watermark",
+    "opacity": 100,
+    "fontFamily": "",
+    "fontSize": 48,
+    "bold": false,
+    "italic": false,
+    "color": [255, 0, 0],
+    "shadow": true
+  },
+  "position": {
+    "nx": 0.5,
+    "ny": 0.5
+  },
+  "export": {
+    "format": "PNG",
+    "naming": "原名",
+    "prefix": "",
+    "suffix": "",
+    "quality": 90,
+    "resize_percent": 100,
+    "output_folder": ""
+  }
+}

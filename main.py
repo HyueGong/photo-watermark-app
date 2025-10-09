@@ -22,6 +22,7 @@ from PyQt5.QtWidgets import (
 from ui.preview import PreviewLabel
 from ui.watermark_controls import WatermarkControlPanel
 from core.watermark import apply_text_watermark
+from core import templates as tmpl
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".gif", ".webp", ".tif", ".tiff"}
 
@@ -76,6 +77,9 @@ class MainWindow(QMainWindow):
         self._init_menu()
         self._init_statusbar()
 
+        # Try load last session at startup
+        self._load_last_session()
+
     def _init_menu(self) -> None:
         menubar = self.menuBar()
         file_menu = menubar.addMenu("&File")
@@ -97,6 +101,24 @@ class MainWindow(QMainWindow):
         about_action = QAction("&About", self)
         about_action.triggered.connect(self.show_about)
         help_menu.addAction(about_action)
+
+        # Templates menu
+        templates_menu = menubar.addMenu("&Templates")
+        save_tpl = QAction("保存当前为模板…", self)
+        save_tpl.triggered.connect(self._save_template)
+        templates_menu.addAction(save_tpl)
+
+        load_tpl = QAction("加载模板…", self)
+        load_tpl.triggered.connect(self._load_template)
+        templates_menu.addAction(load_tpl)
+
+        del_tpl = QAction("删除模板…", self)
+        del_tpl.triggered.connect(self._delete_template)
+        templates_menu.addAction(del_tpl)
+
+        rename_tpl = QAction("重命名模板…", self)
+        rename_tpl.triggered.connect(self._rename_template)
+        templates_menu.addAction(rename_tpl)
 
     def _init_statusbar(self) -> None:
         status = QStatusBar(self)
@@ -124,6 +146,144 @@ class MainWindow(QMainWindow):
 
     def show_about(self) -> None:
         self.statusBar().showMessage("Photo Watermark App - UI prototype", 3000)
+
+    # ------- Templates helpers -------
+    def _current_settings_bundle(self) -> dict:
+        nx, ny = self.preview.getNormalizedPosition()
+        return {
+            "watermark": self.controls.getSettings(),
+            "position": {"nx": nx, "ny": ny},
+            "export": self.controls.getExportOptions(),
+        }
+
+    def _apply_settings_bundle(self, data: dict) -> None:
+        if not data:
+            return
+        wm = data.get("watermark", {})
+        pos = data.get("position", {})
+        exp = data.get("export", {})
+        if wm:
+            self.controls.applySettings(wm)
+        if pos:
+            nx = float(pos.get("nx", 0.5))
+            ny = float(pos.get("ny", 0.5))
+            self.preview.setNormalizedPosition(nx, ny)
+        # apply export parts that exist
+        if exp:
+            # Set widgets without emitting settingsChanged
+            from PyQt5.QtCore import QSignalBlocker
+            blockers = [
+                QSignalBlocker(self.controls.format_combo),
+                QSignalBlocker(self.controls.naming_combo),
+                QSignalBlocker(self.controls.prefix_edit),
+                QSignalBlocker(self.controls.suffix_edit),
+                QSignalBlocker(self.controls.jpeg_quality),
+                QSignalBlocker(self.controls.resize_percent),
+                QSignalBlocker(self.controls.output_folder),
+            ]
+            try:
+                if "format" in exp:
+                    idx = self.controls.format_combo.findText(str(exp.get("format", "PNG")).upper())
+                    if idx >= 0:
+                        self.controls.format_combo.setCurrentIndex(idx)
+                if "naming" in exp:
+                    idx = self.controls.naming_combo.findText(str(exp.get("naming", "原名")))
+                    if idx >= 0:
+                        self.controls.naming_combo.setCurrentIndex(idx)
+                if "prefix" in exp:
+                    self.controls.prefix_edit.setText(str(exp.get("prefix", "")))
+                if "suffix" in exp:
+                    self.controls.suffix_edit.setText(str(exp.get("suffix", "")))
+                if "quality" in exp:
+                    self.controls.jpeg_quality.setValue(int(exp.get("quality", 90)))
+                if "resize_percent" in exp:
+                    self.controls.resize_percent.setValue(int(exp.get("resize_percent", 100)))
+                if "output_folder" in exp:
+                    self.controls.output_folder.setText(str(exp.get("output_folder", "")))
+            finally:
+                del blockers
+
+    def _save_template(self) -> None:
+        from PyQt5.QtWidgets import QInputDialog, QMessageBox
+        name, ok = QInputDialog.getText(self, "保存模板", "模板名称：")
+        if not ok or not name.strip():
+            return
+        data = self._current_settings_bundle()
+        try:
+            path = tmpl.save_template(name.strip(), data)
+            self.statusBar().showMessage(f"模板已保存: {os.path.basename(path)}", 3000)
+        except Exception as e:
+            QMessageBox.critical(self, "保存失败", str(e))
+
+    def _load_template(self) -> None:
+        from PyQt5.QtWidgets import QInputDialog, QMessageBox
+        names = tmpl.list_templates()
+        if not names:
+            QMessageBox.information(self, "加载模板", "暂无可用模板。")
+            return
+        name, ok = QInputDialog.getItem(self, "加载模板", "选择模板：", names, 0, False)
+        if not ok:
+            return
+        data = tmpl.load_template(str(name))
+        if not data:
+            QMessageBox.warning(self, "加载失败", "模板文件不可用或已损坏。")
+            return
+        self._apply_settings_bundle(data)
+        self.statusBar().showMessage(f"已加载模板：{name}", 3000)
+
+    def _delete_template(self) -> None:
+        from PyQt5.QtWidgets import QInputDialog, QMessageBox
+        names = tmpl.list_templates()
+        if not names:
+            QMessageBox.information(self, "删除模板", "暂无可删除的模板。")
+            return
+        name, ok = QInputDialog.getItem(self, "删除模板", "选择要删除的模板：", names, 0, False)
+        if not ok:
+            return
+        if tmpl.delete_template(str(name)):
+            self.statusBar().showMessage(f"已删除模板：{name}", 3000)
+        else:
+            QMessageBox.warning(self, "删除失败", "无法删除模板文件。")
+
+    def _rename_template(self) -> None:
+        from PyQt5.QtWidgets import QInputDialog, QMessageBox
+        names = tmpl.list_templates()
+        if not names:
+            QMessageBox.information(self, "重命名模板", "暂无可重命名的模板。")
+            return
+        old_name, ok = QInputDialog.getItem(self, "重命名模板", "选择要重命名的模板：", names, 0, False)
+        if not ok:
+            return
+        new_name, ok2 = QInputDialog.getText(self, "重命名模板", "新的模板名称：")
+        if not ok2 or not str(new_name).strip():
+            return
+        if str(new_name).strip() in names:
+            QMessageBox.warning(self, "重命名失败", "同名模板已存在。")
+            return
+        if tmpl.rename_template(str(old_name), str(new_name).strip()):
+            self.statusBar().showMessage(f"模板已重命名：{old_name} → {new_name}", 3000)
+        else:
+            QMessageBox.warning(self, "重命名失败", "无法重命名模板文件。")
+
+    def _load_last_session(self) -> None:
+        data = tmpl.load_last_session()
+        if data:
+            self._apply_settings_bundle(data)
+            return
+        # Fallback: load default template if exists
+        for candidate in ("默认", "default"):
+            t = tmpl.load_template(candidate)
+            if t:
+                self._apply_settings_bundle(t)
+                self.statusBar().showMessage(f"已加载默认模板：{candidate}", 3000)
+                break
+
+    def closeEvent(self, event) -> None:  # type: ignore[override]
+        # Save last session settings silently
+        try:
+            tmpl.save_last_session(self._current_settings_bundle())
+        finally:
+            super().closeEvent(event)
 
     # Drag & drop
     def dragEnterEvent(self, event) -> None:  # type: ignore[override]

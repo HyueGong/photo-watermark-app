@@ -170,6 +170,76 @@ class WatermarkControlPanel(QWidget):
         main_layout.addStretch(1)
         self._emit_settings()
 
+    def getSettings(self) -> Dict:
+        """
+        Return current watermark settings as a plain dict.
+        """
+        return {
+            "text": self.text_edit.toPlainText(),
+            "opacity": int(self.opacity_slider.value()),
+            "fontFamily": self.font_combo.currentFont().family(),
+            "fontSize": int(self.font_size.value()),
+            "bold": bool(self.bold_chk.isChecked()),
+            "italic": bool(self.italic_chk.isChecked()),
+            "color": (self._color.red(), self._color.green(), self._color.blue()),
+            "shadow": bool(self.shadow_chk.isChecked()),
+        }
+
+    def applySettings(self, settings: Dict) -> None:
+        """
+        Apply given settings dict to widgets and emit settingsChanged once.
+        Missing keys are ignored.
+        """
+        # Block internal emissions during batch apply
+        blockers = [
+            self.text_edit,
+            self.opacity_slider,
+            self.font_combo,
+            self.font_size,
+            self.bold_chk,
+            self.italic_chk,
+            self.shadow_chk,
+        ]
+        for w in blockers:
+            w.blockSignals(True)
+
+        try:
+            if "text" in settings:
+                self.text_edit.setPlainText(str(settings.get("text", "")))
+            if "opacity" in settings:
+                self.opacity_slider.setValue(int(settings.get("opacity", 70)))
+            if "fontFamily" in settings:
+                # Set by family name
+                from PyQt5.QtGui import QFont
+                self.font_combo.setCurrentFont(QFont(str(settings.get("fontFamily", ""))))
+            if "fontSize" in settings:
+                self.font_size.setValue(int(settings.get("fontSize", 28)))
+            if "bold" in settings:
+                self.bold_chk.setChecked(bool(settings.get("bold", False)))
+            if "italic" in settings:
+                self.italic_chk.setChecked(bool(settings.get("italic", False)))
+            if "color" in settings:
+                r, g, b = settings.get("color", (255, 255, 255))
+                self._color = QColor(int(r), int(g), int(b))
+            if "shadow" in settings:
+                self.shadow_chk.setChecked(bool(settings.get("shadow", False)))
+        finally:
+            for w in blockers:
+                w.blockSignals(False)
+        # Emit once after apply
+        self._emit_settings()
+
+    def getExportOptions(self) -> Dict:
+        return {
+            "format": self.format_combo.currentText().upper(),
+            "naming": self.naming_combo.currentText(),
+            "prefix": self.prefix_edit.text(),
+            "suffix": self.suffix_edit.text(),
+            "quality": int(self.jpeg_quality.value()),
+            "resize_percent": int(self.resize_percent.value()),
+            "output_folder": self.output_folder.text(),
+        }
+
     def _open_color_dialog(self) -> None:
         # Non-modal dialog with real-time preview
         dlg = QColorDialog(self)
