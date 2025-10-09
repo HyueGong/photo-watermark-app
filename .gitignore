@@ -1,0 +1,45 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.py.class
+build/
+dist/
+.DS_Store
+.idea/
+*.log
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+.python-version
+
+# Coverage & test
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.pytest_cache/
+
+# Type checkers / linters
+.mypy_cache/
+.ruff_cache/
+pyrightconfig.json
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS generated
+Thumbs.db
+ehthumbs.db
+Icon?
+
+# Qt / PyInstaller
+*.spec
+*.qt.qm
+__pyinstaller/**
+
+# Editor settings
+.vscode/
