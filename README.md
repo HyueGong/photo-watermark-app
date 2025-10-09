@@ -2,6 +2,7 @@
 
   - 开发macOS桌面端图像水印处理工具，支持为单张/多张图片批量添加文本/图片水印
 
+
 ## 功能
 
   - 文件处理
@@ -39,15 +40,4 @@
     - 无历史记录加载一个内置的默认模板
 
 ## 使用方法
-1. 克隆项目：
-```bash
-git clone https://github.com/HyueGong/photo-watermark-app.git
-```
-2. 安装依赖： 建议使用python3环境
-```bash
-pip install -r requirements.txt
-```
-3. 运行：
-```bash
-python main.py
-```
+下载文件后直接双击运行
