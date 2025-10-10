@@ -37,7 +37,6 @@ ehthumbs.db
 Icon?
 
 # Qt / PyInstaller
-*.spec
 *.qt.qm
 __pyinstaller/**
 
