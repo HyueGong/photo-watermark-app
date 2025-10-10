@@ -54,4 +54,3 @@ photo-watermark-app/
 - 文本描边效果
 - 图片水印（PNG 透明、缩放、透明度）
 - 旋转角度调节（文本/图片）
-- 打包发布（macOS/Windows 可执行文件），GitHub Release
