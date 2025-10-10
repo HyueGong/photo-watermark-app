@@ -70,9 +70,23 @@ class PreviewLabel(QLabel):
             if not self._watermark_text:
                 return
 
-            # Build font
-            font = QFont(self._font_family if self._font_family else painter.font().family(), self._font_size)
-            font.setBold(self._bold)
+            # Calculate scale factor between original and displayed image
+            if self._image and not self._image.isNull():
+                scale_factor = self._scaled_image.width() / max(1, self._image.width())
+            else:
+                scale_factor = 1.0
+            
+            # Scale font size according to image scale
+            scaled_font_size = max(1, int(self._font_size * scale_factor))
+            
+            # Build font with scaled size
+            font = QFont(self._font_family if self._font_family else painter.font().family(), scaled_font_size)
+            if self._bold:
+                font.setBold(True)
+                font.setWeight(QFont.Bold)  # Ensure bold is applied with weight
+            else:
+                font.setBold(False)
+                font.setWeight(QFont.Normal)
             font.setItalic(self._italic)
             painter.setFont(font)
 
@@ -120,12 +134,23 @@ class PreviewLabel(QLabel):
                     for i, line in enumerate(lines):
                         painter.drawText(target_x + 2, y + i * line_height, line)
 
-            # Text color with opacity
+            # Main text with color and opacity
             r, g, b = self._watermark_color
-            painter.setPen(QColor(r, g, b, int(self._watermark_opacity * 2.55)))
             base_y = target_y + ascent
-            for i, line in enumerate(lines):
-                painter.drawText(target_x, base_y + i * line_height, line)
+            
+            if self._bold:
+                # Simulate bold by drawing text multiple times with slight offsets
+                # This works for all fonts, including those without true bold variants
+                painter.setPen(QColor(r, g, b, int(self._watermark_opacity * 2.55)))
+                offsets = [(0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)]
+                for offset_x, offset_y in offsets:
+                    for i, line in enumerate(lines):
+                        painter.drawText(target_x + offset_x, base_y + i * line_height + offset_y, line)
+            else:
+                # Normal text - draw once
+                painter.setPen(QColor(r, g, b, int(self._watermark_opacity * 2.55)))
+                for i, line in enumerate(lines):
+                    painter.drawText(target_x, base_y + i * line_height, line)
         finally:
             painter.end()
 
@@ -168,10 +193,24 @@ class PreviewLabel(QLabel):
         img_rect = self._imageRect()
         if img_rect.isEmpty():
             return
+        
+        # Calculate scale factor
+        if self._image and not self._image.isNull() and self._scaled_image and not self._scaled_image.isNull():
+            scale_factor = self._scaled_image.width() / max(1, self._image.width())
+        else:
+            scale_factor = 1.0
+        
+        scaled_font_size = max(1, int(self._font_size * scale_factor))
+        
         # compute current text top-left for reference
         painter = QPainter(self)
-        font = QFont(self._font_family if self._font_family else painter.font().family(), self._font_size)
-        font.setBold(self._bold)
+        font = QFont(self._font_family if self._font_family else painter.font().family(), scaled_font_size)
+        if self._bold:
+            font.setBold(True)
+            font.setWeight(QFont.Bold)
+        else:
+            font.setBold(False)
+            font.setWeight(QFont.Normal)
         font.setItalic(self._italic)
         painter.setFont(font)
         metrics = painter.fontMetrics()
@@ -201,10 +240,24 @@ class PreviewLabel(QLabel):
         img_rect = self._imageRect()
         if img_rect.isEmpty():
             return
+        
+        # Calculate scale factor
+        if self._image and not self._image.isNull() and self._scaled_image and not self._scaled_image.isNull():
+            scale_factor = self._scaled_image.width() / max(1, self._image.width())
+        else:
+            scale_factor = 1.0
+        
+        scaled_font_size = max(1, int(self._font_size * scale_factor))
+        
         # compute text dimensions for current settings
         painter = QPainter(self)
-        font = QFont(self._font_family if self._font_family else painter.font().family(), self._font_size)
-        font.setBold(self._bold)
+        font = QFont(self._font_family if self._font_family else painter.font().family(), scaled_font_size)
+        if self._bold:
+            font.setBold(True)
+            font.setWeight(QFont.Bold)
+        else:
+            font.setBold(False)
+            font.setWeight(QFont.Normal)
         font.setItalic(self._italic)
         painter.setFont(font)
         metrics = painter.fontMetrics()

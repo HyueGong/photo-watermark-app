@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "name": "可爱水印！",
+  "name": "cute_watermark",
   "watermark": {
-    "text": "我是一个\n可爱的水印",
+    "text": "I'm a cute watermark",
     "opacity": 100,
     "fontFamily": ".AppleSystemUIFont",
-    "fontSize": 48,
-    "bold": false,
-    "italic": false,
+    "fontSize": 68,
+    "bold": true,
+    "italic": true,
     "color": [
       255,
       36,
@@ -16,12 +16,12 @@
     "shadow": true
   },
   "position": {
-    "nx": 1.0,
-    "ny": 0.0
+    "nx": 0.5,
+    "ny": 0.5
   },
   "export": {
     "format": "PNG",
-    "naming": "前缀",
+    "naming": "原名",
     "prefix": "wm_",
     "suffix": "",
     "quality": 100,

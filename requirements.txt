@@ -1,0 +1,9 @@
+# Photo Watermark App Dependencies
+# Python 3.10+
+
+# GUI Framework
+PyQt5>=5.15.0,<6.0.0
+
+# Packaging
+pyinstaller>=5.13.0
+

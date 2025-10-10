@@ -30,19 +30,33 @@ def apply_text_watermark(
     jpeg_quality: Optional[int] = None,
     resize_scale: Optional[float] = None,
 ) -> bool:
-    pix = QPixmap(src_path)
-    if pix.isNull():
+    # Load image as QImage first for better compatibility
+    image = QImage(src_path)
+    if image.isNull():
         return False
+    
+    # Convert to ARGB32 format to ensure we can draw on it
+    if image.format() != QImage.Format_ARGB32:
+        image = image.convertToFormat(QImage.Format_ARGB32)
 
-    if resize_scale and resize_scale > 0:
-        target_w = max(1, int(pix.width() * resize_scale))
-        target_h = max(1, int(pix.height() * resize_scale))
-        pix = pix.scaled(target_w, target_h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    if resize_scale and resize_scale > 0 and resize_scale != 1.0:
+        target_w = max(1, int(image.width() * resize_scale))
+        target_h = max(1, int(image.height() * resize_scale))
+        image = image.scaled(target_w, target_h, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
-    painter = QPainter(pix)
+    # Create painter on QImage
+    painter = QPainter(image)
+    if not painter.isActive():
+        return False
+    
     try:
         font = QFont(font_family if font_family else painter.font().family(), font_size)
-        font.setBold(bold)
+        if bold:
+            font.setBold(True)
+            font.setWeight(QFont.Bold)  # Ensure bold is applied with weight
+        else:
+            font.setBold(False)
+            font.setWeight(QFont.Normal)
         font.setItalic(italic)
         painter.setFont(font)
 
@@ -60,19 +74,20 @@ def apply_text_watermark(
         text_height = ascent + descent + (len(lines) - 1) * line_height
 
         # Compute center from normalized position and clamp to keep full text inside image
-        cx = nx * pix.width()
-        cy = ny * pix.height()
+        cx = nx * image.width()
+        cy = ny * image.height()
         half_w = text_width / 2
         half_h = text_height / 2
         min_cx = half_w
-        max_cx = max(half_w, pix.width() - half_w)
+        max_cx = max(half_w, image.width() - half_w)
         min_cy = half_h
-        max_cy = max(half_h, pix.height() - half_h)
+        max_cy = max(half_h, image.height() - half_h)
         cx = max(min_cx, min(cx, max_cx))
         cy = max(min_cy, min(cy, max_cy))
         target_x = int(cx - half_w)
         target_y = int(cy - half_h)
 
+        # Draw shadow
         if shadow:
             painter.setPen(QColor(0, 0, 0, int(0.6 * 255)))
             base_y = target_y + ascent
@@ -81,11 +96,23 @@ def apply_text_watermark(
                 for i, line in enumerate(lines):
                     painter.drawText(target_x + 2, y + i * line_height, line)
 
+        # Draw main text
         r, g, b = color_rgb
-        painter.setPen(QColor(r, g, b, int(opacity_percent * 2.55)))
         base_y = target_y + ascent
-        for i, line in enumerate(lines):
-            painter.drawText(target_x, base_y + i * line_height, line)
+        
+        if bold:
+            # Simulate bold by drawing text multiple times with slight offsets
+            # This works for all fonts, including those without true bold variants
+            painter.setPen(QColor(r, g, b, int(opacity_percent * 2.55)))
+            offsets = [(0, 0), (1, 0), (0, 1), (1, 1), (-1, 0), (0, -1)]
+            for offset_x, offset_y in offsets:
+                for i, line in enumerate(lines):
+                    painter.drawText(target_x + offset_x, base_y + i * line_height + offset_y, line)
+        else:
+            # Normal text - draw once
+            painter.setPen(QColor(r, g, b, int(opacity_percent * 2.55)))
+            for i, line in enumerate(lines):
+                painter.drawText(target_x, base_y + i * line_height, line)
     finally:
         painter.end()
 
@@ -93,7 +120,6 @@ def apply_text_watermark(
     if fmt not in {"PNG", "JPG", "JPEG"}:
         fmt = "PNG"
 
-    image: QImage = pix.toImage()
     if fmt in {"JPG", "JPEG"}:
         quality = 90 if jpeg_quality is None else max(0, min(100, int(jpeg_quality)))
         return image.save(dst_path, "JPEG", quality)

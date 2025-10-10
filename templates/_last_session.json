@@ -1,12 +1,12 @@
 {
   "version": 1,
   "watermark": {
-    "text": "我是一个\n可爱的水印",
+    "text": "I'm a cute watermark",
     "opacity": 100,
     "fontFamily": ".AppleSystemUIFont",
-    "fontSize": 48,
-    "bold": false,
-    "italic": false,
+    "fontSize": 68,
+    "bold": true,
+    "italic": true,
     "color": [
       255,
       36,
@@ -15,16 +15,16 @@
     "shadow": true
   },
   "position": {
-    "nx": 0.5595463137996219,
-    "ny": 0.3078125
+    "nx": 0.5,
+    "ny": 0.5
   },
   "export": {
     "format": "PNG",
-    "naming": "前缀",
+    "naming": "原名",
     "prefix": "wm_",
     "suffix": "",
     "quality": 100,
     "resize_percent": 100,
-    "output_folder": "/Users/hygong/Desktop/untitled folder"
+    "output_folder": ""
   }
 }
